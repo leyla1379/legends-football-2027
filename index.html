@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#071b18"><title>LEGENDS FOOTBALL 2027</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#061512;color:#fff;font-family:Vazirmatn,Tahoma,sans-serif;touch-action:none}#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}.top{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:#071b18dd;border:1px solid #ffffff24;border-radius:18px;padding:8px 18px;white-space:nowrap;box-shadow:0 8px 30px #0007}.team{font-weight:900;font-size:13px}.score{font-size:23px;font-weight:900;color:#f5d477}.clock{font-size:12px;color:#b8d5ca}.controls{position:absolute;inset:auto 0 16px;display:flex;justify-content:space-between;align-items:end;padding:0 18px;pointer-events:none}.joy{width:118px;height:118px;border-radius:50%;background:#ffffff20;border:2px solid #ffffff55;position:relative;pointer-events:auto}.nub{position:absolute;width:48px;height:48px;border-radius:50%;background:#ffffffb8;left:33px;top:33px;box-shadow:0 3px 12px #0008}.actions{display:grid;grid-template-columns:repeat(2,65px);gap:10px;pointer-events:auto}.act{height:58px;border:1px solid #ffffff55;border-radius:18px;background:#092d26df;color:white;font:800 12px Vazirmatn;box-shadow:0 5px 15px #0006}.act.main{background:#d6a93d;color:#182018}.bar{position:absolute;top:12px;right:12px;display:flex;gap:8px}.small{background:#071b18dd;border:1px solid #ffffff33;border-radius:12px;padding:8px 12px;color:white;font:600 11px Vazirmatn}.overlay{position:absolute;inset:0;display:grid;place-items:center;background:#03100edb;padding:20px}.panel{width:min(420px,94vw);background:linear-gradient(145deg,#173b32,#091b18);border:1px solid #d5ad4a66;border-radius:26px;padding:28px;text-align:center;box-shadow:0 20px 70px #0009}.logo{font-size:29px;font-weight:900;color:#f1ce70;line-height:1.35}.sub{color:#c3d6cc;font-size:12px;margin:10px 0 22px}.start{border:0;border-radius:16px;background:linear-gradient(90deg,#f3d37c,#bc8b2e);padding:14px 30px;font:900 15px Vazirmatn;color:#18251f}.hint{font-size:10px;color:#9eb9ae;margin-top:16px}.hidden{display:none}@media(orientation:portrait){#game{width:100dvh;height:100vw;left:100vw;top:0;transform-origin:top left;transform:rotate(90deg)}.top,.controls,.bar,.overlay{position:fixed}}
+</style></head>
+<body><div id="game"></div>
+<div class="top"><span class="team">شاهین‌های آذر</span><span class="score" id="score">۰ - ۰</span><span class="team">پلنگان پارس</span><span class="clock" id="clock">۰۰:۰۰</span></div>
+<div class="bar"><button class="small" id="camera">تغییر دوربین</button><button class="small" id="pause">توقف</button></div>
+<div class="controls"><div class="joy" id="joy"><div class="nub" id="nub"></div></div><div class="actions"><button class="act" data-act="pass">پاس</button><button class="act main" data-act="shoot">شوت</button><button class="act" data-act="tackle">تکل</button><button class="act" data-act="sprint">سرعت</button></div></div>
+<div class="overlay" id="menu"><div class="panel"><div class="logo">LEGENDS<br>FOOTBALL 2027</div><div class="sub">فوتبال سه‌بعدی موبایلی · نسخهٔ آزمایشی فارسی</div><button class="start" id="start">شروع مسابقه</button><div class="hint">برای تجربهٔ بهتر، گوشی را افقی نگه دارید.</div></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const host=document.querySelector('#game'),scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc4c1);scene.fog=new THREE.Fog(0x9bc4c1,45,100);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,180);camera.position.set(0,27,34);camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe9fff4,0x315347,2));const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-15,30,18);sun.castShadow=true;scene.add(sun);
+const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.8});
+const grass=mat(0x197c49),line=mat(0xe8f2df),dark=mat(0x123a2d),home=mat(0xeee7d5),away=mat(0xd94a3f),skin=mat(0xc58b61),ballmat=mat(0xffffff);
+const field=new THREE.Mesh(new THREE.PlaneGeometry(66,42),grass);field.rotation.x=-Math.PI/2;field.receiveShadow=true;scene.add(field);
+for(let i=0;i<10;i++){let stripe=new THREE.Mesh(new THREE.PlaneGeometry(3.3,42),mat(i%2?0x1c824c:0x167443));stripe.rotation.x=-Math.PI/2;stripe.position.set(-29.7+i*6.6,.012,0);scene.add(stripe)}
+function mark(w,h,x,z){let o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),line);o.rotation.x=-Math.PI/2;o.position.set(x,.03,z);scene.add(o)}
+mark(66,.16,0,-20.8);mark(66,.16,0,20.8);mark(.16,41.6,-32.8,0);mark(.16,41.6,32.8,0);mark(.14,41,0,0);
+let circle=new THREE.Mesh(new THREE.RingGeometry(5.8,5.95,64),line);circle.rotation.x=-Math.PI/2;circle.position.y=.04;scene.add(circle);
+function goal(z){const g=new THREE.Group();for(const x of [-5,5]){let p=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,4,8),line);p.position.set(x,2,z);g.add(p)}let b=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,10,8),line);b.rotation.z=Math.PI/2;b.position.set(0,4,z);g.add(b);scene.add(g)}goal(-20.4);goal(20.4);
+const stands=new THREE.Mesh(new THREE.BoxGeometry(74,5,50),dark);stands.position.set(0,-2.8,0);stands.material=mat(0x173b34);stands.scale.set(1,1,1);stands.visible=false;
+function player(x,z,color){let g=new THREE.Group();let shirt=new THREE.Mesh(new THREE.CylinderGeometry(.48,.58,1.25,10),color);shirt.position.y=1.2;shirt.castShadow=true;g.add(shirt);let head=new THREE.Mesh(new THREE.SphereGeometry(.32,12,10),skin);head.position.y=2.05;g.add(head);for(let dx of [-.22,.22]){let leg=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.85,8),dark);leg.position.set(dx,.43,0);g.add(leg)}g.position.set(x,0,z);scene.add(g);return g}
+const players=[];for(let i=0;i<10;i++){players.push(player(-20+(i%4)*4.5,-13+Math.floor(i/4)*5,home));players.push(player(20-(i%4)*4.5,13-Math.floor(i/4)*5,away))}
+const keeper=player(0,-18.2,home),enemyKeeper=player(0,18.2,away);const ball=new THREE.Mesh(new THREE.SphereGeometry(.48,18,14),ballmat);ball.position.set(0,.5,-2);ball.castShadow=true;scene.add(ball);
+let active=false,paused=false,elapsed=0,score=[0,0],vx=0,vz=0,move={x:0,y:0},cameraMode=0;
+const clockEl=document.querySelector('#clock'),scoreEl=document.querySelector('#score'),menu=document.querySelector('#menu');
+const fa=n=>String(n).padStart(2,'0').replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);
+function updateClock(){clockEl.textContent=fa(Math.floor(elapsed/60))+':'+fa(Math.floor(elapsed%60))}
+function resetBall(){ball.position.set(0,.5,0);vx=vz=0}
+function action(a){if(!active||paused)return;if(a==='pass'){vx=move.x*12;vz=move.y*12-9}if(a==='shoot'){vx=move.x*20;vz=(move.y||-1)*25}if(a==='tackle'){players.forEach(p=>{if(p.position.z>0)p.position.z-=.8})}if(a==='sprint'){vx*=1.35;vz*=1.35}}
+document.querySelectorAll('[data-act]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();action(b.dataset.act)}));
+const joy=document.querySelector('#joy'),nub=document.querySelector('#nub');let joyOn=false;
+joy.addEventListener('pointerdown',e=>{joyOn=true;joy.setPointerCapture(e.pointerId);joyMove(e)});joy.addEventListener('pointermove',e=>{if(joyOn)joyMove(e)});joy.addEventListener('pointerup',()=>{joyOn=false;move={x:0,y:0};nub.style.transform='translate(0,0)'});
+function joyMove(e){let r=joy.getBoundingClientRect(),x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2),d=Math.hypot(x,y),k=Math.min(1,48/d||1);move={x:x*k/48,y:y*k/48};nub.style.transform='translate('+move.x*38+'px,'+move.y*38+'px)'}
+document.querySelector('#start').onclick=()=>{menu.classList.add('hidden');active=true;resetBall()};
+document.querySelector('#pause').onclick=()=>{paused=!paused;document.querySelector('#pause').textContent=paused?'ادامه':'توقف'};
+document.querySelector('#camera').onclick=()=>{cameraMode=(cameraMode+1)%3};
+document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')move.x=-1;if(e.key==='ArrowRight')move.x=1;if(e.key==='ArrowUp')move.y=-1;if(e.key==='ArrowDown')move.y=1;if(e.key===' ')action('shoot')});
+let last=performance.now();function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-last)/1000,.04);last=now;if(active&&!paused){elapsed+=dt;updateClock();let p=players[0];p.position.x=THREE.MathUtils.clamp(p.position.x+move.x*dt*9,-29,29);p.position.z=THREE.MathUtils.clamp(p.position.z+move.y*dt*9,-18,18);ball.position.x+=vx*dt;ball.position.z+=vz*dt;vx*=Math.pow(.985,dt*60);vz*=Math.pow(.985,dt*60);ball.position.y=.48+Math.abs(Math.sin(now*.008))*Math.min(.6,Math.hypot(vx,vz)*.018);if(Math.abs(ball.position.x)>32){ball.position.x=Math.sign(ball.position.x)*32;vx*=-.5}if(Math.abs(ball.position.z)>20.5){let side=ball.position.z>0?1:0;if(Math.abs(ball.position.x)<5.2){score[side]++;scoreEl.textContent=fa(score[0])+' - '+fa(score[1]);}resetBall()}}
+let target=cameraMode===0?new THREE.Vector3(0,27,34):cameraMode===1?new THREE.Vector3(0,37,2):new THREE.Vector3(-28,22,28);camera.position.lerp(target,.035);camera.lookAt(0,0,0);renderer.render(scene,camera)}requestAnimationFrame(loop);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
