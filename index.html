@@ -11,7 +11,7 @@
 <div class="top"><span class="team">شاهین‌های آذر</span><span class="score" id="score">۰ - ۰</span><span class="team">پلنگان پارس</span><span class="clock" id="clock">۰۰:۰۰</span></div>
 <div class="bar"><button class="small" id="camera">تغییر دوربین</button><button class="small" id="pause">توقف</button></div>
 <div class="controls"><div class="joy" id="joy"><div class="nub" id="nub"></div></div><div class="actions"><button class="act" data-act="pass">پاس</button><button class="act main" data-act="shoot">شوت</button><button class="act" data-act="tackle">تکل</button><button class="act" data-act="sprint">سرعت</button></div></div>
-<div class="overlay" id="menu"><div class="panel"><div class="logo">LEGENDS<br>FOOTBALL 2027</div><div class="sub">فوتبال سه‌بعدی موبایلی · نسخهٔ آزمایشی فارسی</div><button class="start" id="start">شروع مسابقه</button><div class="hint">برای تجربهٔ بهتر، گوشی را افقی نگه دارید.</div></div></div>
+<div class="overlay" id="menu"><div class="panel"><div class="logo">افسانه‌های فوتبال<br>۲۰۲۷</div><div class="sub">مسابقه سه‌بعدی فوتبال · کنترل لمسی و هوش مصنوعی</div><button class="start" id="start">شروع مسابقه</button><div class="hint">برای تجربهٔ بهتر، گوشی را افقی نگه دارید.</div></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const host=document.querySelector('#game'),scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc4c1);scene.fog=new THREE.Fog(0x9bc4c1,45,100);
@@ -30,12 +30,18 @@ const stands=new THREE.Mesh(new THREE.BoxGeometry(74,5,50),dark);stands.position
 function player(x,z,color){let g=new THREE.Group();let shirt=new THREE.Mesh(new THREE.CylinderGeometry(.48,.58,1.25,10),color);shirt.position.y=1.2;shirt.castShadow=true;g.add(shirt);let head=new THREE.Mesh(new THREE.SphereGeometry(.32,12,10),skin);head.position.y=2.05;g.add(head);for(let dx of [-.22,.22]){let leg=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.85,8),dark);leg.position.set(dx,.43,0);g.add(leg)}g.position.set(x,0,z);scene.add(g);return g}
 const players=[];for(let i=0;i<10;i++){players.push(player(-20+(i%4)*4.5,-13+Math.floor(i/4)*5,home));players.push(player(20-(i%4)*4.5,13-Math.floor(i/4)*5,away))}
 const keeper=player(0,-18.2,home),enemyKeeper=player(0,18.2,away);const ball=new THREE.Mesh(new THREE.SphereGeometry(.48,18,14),ballmat);ball.position.set(0,.5,-2);ball.castShadow=true;scene.add(ball);
-let active=false,paused=false,elapsed=0,score=[0,0],vx=0,vz=0,move={x:0,y:0},cameraMode=0;
+let active=false,paused=false,elapsed=0,score=[0,0],vx=0,vz=0,move={x:0,y:0},cameraMode=0,hasBall=true;
 const clockEl=document.querySelector('#clock'),scoreEl=document.querySelector('#score'),menu=document.querySelector('#menu');
 const fa=n=>String(n).padStart(2,'0').replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);
 function updateClock(){clockEl.textContent=fa(Math.floor(elapsed/60))+':'+fa(Math.floor(elapsed%60))}
-function resetBall(){ball.position.set(0,.5,0);vx=vz=0}
-function action(a){if(!active||paused)return;if(a==='pass'){vx=move.x*12;vz=move.y*12-9}if(a==='shoot'){vx=move.x*20;vz=(move.y||-1)*25}if(a==='tackle'){players.forEach(p=>{if(p.position.z>0)p.position.z-=.8})}if(a==='sprint'){vx*=1.35;vz*=1.35}}
+function resetBall(){ball.position.set(0,.5,0);vx=vz=0;hasBall=true}
+function action(a){if(!active||paused)return;
+const p=players[0]; const dx=move.x, dz=move.y;
+if(a==='pass'){hasBall=false;vx=(dx||.15)*15;vz=(dz||-1)*15}
+if(a==='shoot'){hasBall=false;vx=(dx*.55)*23;vz=(dz<-.15?dz:-1)*29}
+if(a==='tackle'){players.forEach((q,i)=>{if(i%2===1&&q.position.distanceTo(p.position)<5){q.position.x+=Math.sign(q.position.x-p.position.x)*1.8;q.position.z+=Math.sign(q.position.z-p.position.z)*1.8}})}
+if(a==='sprint'){p.userData.boost=1.65;setTimeout(()=>p.userData.boost=1,650)}
+}
 document.querySelectorAll('[data-act]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();action(b.dataset.act)}));
 const joy=document.querySelector('#joy'),nub=document.querySelector('#nub');let joyOn=false;
 joy.addEventListener('pointerdown',e=>{joyOn=true;joy.setPointerCapture(e.pointerId);joyMove(e)});joy.addEventListener('pointermove',e=>{if(joyOn)joyMove(e)});joy.addEventListener('pointerup',()=>{joyOn=false;move={x:0,y:0};nub.style.transform='translate(0,0)'});
@@ -44,7 +50,20 @@ document.querySelector('#start').onclick=()=>{menu.classList.add('hidden');activ
 document.querySelector('#pause').onclick=()=>{paused=!paused;document.querySelector('#pause').textContent=paused?'ادامه':'توقف'};
 document.querySelector('#camera').onclick=()=>{cameraMode=(cameraMode+1)%3};
 document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')move.x=-1;if(e.key==='ArrowRight')move.x=1;if(e.key==='ArrowUp')move.y=-1;if(e.key==='ArrowDown')move.y=1;if(e.key===' ')action('shoot')});
-let last=performance.now();function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-last)/1000,.04);last=now;if(active&&!paused){elapsed+=dt;updateClock();let p=players[0];p.position.x=THREE.MathUtils.clamp(p.position.x+move.x*dt*9,-29,29);p.position.z=THREE.MathUtils.clamp(p.position.z+move.y*dt*9,-18,18);ball.position.x+=vx*dt;ball.position.z+=vz*dt;vx*=Math.pow(.985,dt*60);vz*=Math.pow(.985,dt*60);ball.position.y=.48+Math.abs(Math.sin(now*.008))*Math.min(.6,Math.hypot(vx,vz)*.018);if(Math.abs(ball.position.x)>32){ball.position.x=Math.sign(ball.position.x)*32;vx*=-.5}if(Math.abs(ball.position.z)>20.5){let side=ball.position.z>0?1:0;if(Math.abs(ball.position.x)<5.2){score[side]++;scoreEl.textContent=fa(score[0])+' - '+fa(score[1]);}resetBall()}}
+let last=performance.now();function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-last)/1000,.04);last=now;if(active&&!paused){elapsed+=dt;updateClock();let p=players[0];
+p.position.x=THREE.MathUtils.clamp(p.position.x+move.x*dt*9*(p.userData.boost||1),-29,29);
+p.position.z=THREE.MathUtils.clamp(p.position.z+move.y*dt*9*(p.userData.boost||1),-18,18);
+// هم‌تیمی‌ها جاگیری می‌کنند و بازیکنان حریف برای توپ پرس می‌کنند.
+players.forEach((q,i)=>{if(i===0)return;const isHome=i%2===0;
+let tx,tz;
+if(!isHome){tx=ball.position.x*.72;tz=ball.position.z*.72+2.5;}
+else{const lane=(Math.floor(i/2)%4)-1.5;tx=THREE.MathUtils.clamp(p.position.x+lane*5,-27,27);tz=THREE.MathUtils.clamp(p.position.z-5-Math.floor(i/8)*4,-17,17);}
+const speed=isHome?2.5:3.5; q.position.x+=(tx-q.position.x)*Math.min(1,dt*speed);q.position.z+=(tz-q.position.z)*Math.min(1,dt*speed);
+});
+if(hasBall){ball.position.set(p.position.x+move.x*.9,.5,p.position.z-1.05+move.y*.5);}
+else{ball.position.x+=vx*dt;ball.position.z+=vz*dt;vx*=Math.pow(.985,dt*60);vz*=Math.pow(.985,dt*60);
+if(ball.position.distanceTo(new THREE.Vector3(p.position.x,.5,p.position.z))<1.6){hasBall=true;vx=vz=0;}
+}if(!hasBall)ball.position.y=.48+Math.abs(Math.sin(now*.008))*Math.min(.6,Math.hypot(vx,vz)*.018);if(Math.abs(ball.position.x)>32){ball.position.x=Math.sign(ball.position.x)*32;vx*=-.5}if(Math.abs(ball.position.z)>20.5){let side=ball.position.z>0?1:0;if(Math.abs(ball.position.x)<5.2){score[side]++;scoreEl.textContent=fa(score[0])+' - '+fa(score[1]);}resetBall()}}
 let target=cameraMode===0?new THREE.Vector3(0,27,34):cameraMode===1?new THREE.Vector3(0,37,2):new THREE.Vector3(-28,22,28);camera.position.lerp(target,.035);camera.lookAt(0,0,0);renderer.render(scene,camera)}requestAnimationFrame(loop);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script></body></html>
